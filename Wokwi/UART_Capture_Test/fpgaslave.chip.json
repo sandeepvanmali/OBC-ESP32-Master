@@ -1,0 +1,5 @@
+{
+  "name": "OBC Compact SPI FPGA Slave",
+  "author": "OBC ESP32 Master",
+  "pins": ["SCLK", "MOSI", "MISO", "CS"]
+}

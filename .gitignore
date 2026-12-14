@@ -20,3 +20,6 @@ OBC_PC_TEST/reliability_test
 /OBC_PC_TEST/test_output.txt
 /OBC_PC_TEST/integration_log.txt
 /OBC_PC_TEST/final_integration_log.txt
+
+# Unresolved simulation experiment retained only in the local workspace
+/Wokwi/Continuous_Traffic_Test/

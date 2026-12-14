@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "author": "OBC ESP32 Master",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0,
+      "attrs": { "flashSize": "4" } },
+    { "type": "chip-fpgaslave", "id": "fpga0", "top": 0, "left": 260,
+      "attrs": { "slaveAddress": "0", "channel0Occupancy": "0", "channel1Occupancy": "0",
+                 "channel2Occupancy": "528", "channel3Occupancy": "0" } },
+    { "type": "wokwi-logic-analyzer", "id": "logic", "top": 175, "left": 255,
+      "attrs": { "channelNames": "SCLK,MOSI,MISO,CS0,D4,D5,D6,D7",
+                 "filename": "obc-spi-status", "bufferSize": "20000" } }
+  ],
+  "connections": [
+    ["esp:D18", "fpga0:SCLK", "green", []],
+    ["esp:D23", "fpga0:MOSI", "blue", []],
+    ["esp:D19", "fpga0:MISO", "orange", []],
+    ["esp:D25", "fpga0:CS", "purple", []],
+    ["fpga0:SCLK", "logic:D0", "green", []],
+    ["fpga0:MOSI", "logic:D1", "blue", []],
+    ["fpga0:MISO", "logic:D2", "orange", []],
+    ["fpga0:CS", "logic:D3", "purple", []],
+    ["esp:GND.1", "logic:GND", "black", []]
+  ],
+  "serialMonitor": { "display": "always", "newline": "lf" }
+}
