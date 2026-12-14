@@ -12,3 +12,11 @@ OBC_PC_TEST/timing_test
 OBC_PC_TEST/write_test
 OBC_PC_TEST/recovery_test
 OBC_PC_TEST/reliability_test
+
+# Local builds and recorded data
+/.build/
+/OBC_HOST_PC/captures/
+/OBC_PC_TEST/timing_*.txt
+/OBC_PC_TEST/test_output.txt
+/OBC_PC_TEST/integration_log.txt
+/OBC_PC_TEST/final_integration_log.txt

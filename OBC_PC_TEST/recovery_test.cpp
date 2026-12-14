@@ -435,7 +435,7 @@ int main()
         result == ReliableResult::RETRY_REQUIRED &&
         state.active &&
         state.stored &&
-        masterBufferUsed() == 9 &&
+        masterBufferUsed() == sizeof(testData) + MASTER_RECORD_HEADER_SIZE &&
         received == 0
     );
 
@@ -470,7 +470,7 @@ int main()
     check(
         "Duplicate master storage prevented",
         readRequests == 2 &&
-        masterBufferUsed() == 9
+        masterBufferUsed() == sizeof(testData) + MASTER_RECORD_HEADER_SIZE
     );
 
     check(
