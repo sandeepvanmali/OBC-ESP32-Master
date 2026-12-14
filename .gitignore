@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.o
+*.bin
 *.elf
 *.hex
 *.exe
@@ -21,5 +22,14 @@ OBC_PC_TEST/reliability_test
 /OBC_PC_TEST/integration_log.txt
 /OBC_PC_TEST/final_integration_log.txt
 
-# Unresolved simulation experiment retained only in the local workspace
+# Publish the verified simulator images, including the standalone debug ELF
+!/Wokwi/firmware-merged.bin
+!/Wokwi/firmware.elf
+!/Wokwi/SPI_Diagnostic/firmware-diagnostic-app.bin
+!/Wokwi/SPI_Diagnostic/firmware-diagnostic-merged.bin
+!/Wokwi/SPI_READ_Test/firmware-spi-read-app.bin
+!/Wokwi/Four_Slave_Test/firmware-four-slave-app.bin
+!/Wokwi/UART_Capture_Test/firmware-uart-capture-app.bin
+
+# Unresolved simulation experiment archived outside the repository
 /Wokwi/Continuous_Traffic_Test/
