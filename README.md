@@ -4,7 +4,9 @@ This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. Bra
 
 ## Run the 115200 demonstrations
 
-**New browser and physical results are pending.** Use this branch’s images. Open the [classic ESP32 template](https://wokwi.com/projects/305457271083631168). For each row, paste the adjacent `diagram.json`. For 2–5 add a C custom chip named `fpgaslave` once and replace its two tabs with the adjacent `fpgaslave.chip.c` and `fpgaslave.chip.json`. Stop between runs. Focus the ESP32 editor, press **F1 → Upload Firmware and Start Simulation…** and select the file below. Keep the supplied offsets. Use 115200 baud, 8N1.
+**All five demonstrations ran in Wokwi on 15 December 2026.** Two independent UART recordings yielded identical streams with 12 records, 2,222 payload bytes, 36 header bytes and zero mismatches across 16 channel files. [View waveforms, results and replay commands](Wokwi/Evidence/115200/README.md). Physical testing remains pending.
+
+Use this branch’s images. Open the [classic ESP32 template](https://wokwi.com/projects/305457271083631168). For each row, paste the adjacent `diagram.json`. For 2–5 add a C custom chip named `fpgaslave` once and replace its two tabs with the adjacent `fpgaslave.chip.c` and `fpgaslave.chip.json`. Stop between runs. Focus the ESP32 editor, press **F1 → Upload Firmware and Start Simulation…** and select the file below. Keep the supplied offsets. Use 115200 baud, 8N1.
 
 | Demo | File from repository root | Action and expected result |
 |---|---|---|
@@ -86,14 +88,6 @@ On Windows, use the environment’s `Scripts/python.exe` and the actual `COM` po
 
 For bench acceptance, confirm that only the addressed CS is low, that each request and response has a separate CS window, and that CS remains asserted through each READ header and complete payload. Test a 128-byte channel for immediate flushing and a stable 127-byte residual for flushing on the third observation. Compare output files byte-for-byte against the source. Record runtime heap and sustained throughput on the actual hardware before increasing SPI speed. [Detailed hardware handover](Arduino/ESP32_SPI_MASTER/README.md)
 
-## Separate GitHub repository
+## Branch selection
 
-This repository is prepared for a separate **OBC-ESP32-Master** GitHub repository. Create an empty repository under the intended account, then use its exact URL when authorized to publish:
-
-```sh
-git remote add origin git@github.com:<OWNER>/OBC-ESP32-Master.git
-git remote -v
-git push -u origin main
-```
-
-The package excludes local builds, raw test directories, failed continuous-traffic artifacts, and caches. It includes the intentional Wokwi firmware binaries and the standalone ELF file referenced by `wokwi.toml`.
+Use `git switch test/uart-115200` for these images and the matching decoder. Use `git switch main` for the original 921600 baud version.

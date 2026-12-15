@@ -29,4 +29,4 @@ If the VCD exporter uses default labels instead of the configured names, check i
 - Expected wire order of packed headers, normal reads followed by residual reads: `20 30 40 60 80 90 D0 E0 10 70 B0 C0`.
 - Expected: **12 records, 2,222 payload bytes, 36 header bytes, 2,258 post-marker bytes, 16 channel files, and zero payload mismatches**.
 - Local decoder check only. Scaling the archived main waveform timestamps by eight yielded identical binary bytes and verified receiver output. This is synthetic timing.
-- A fresh 115200 Wokwi capture and physical testing remain pending.
+- [Two 115200 Wokwi recordings](../Evidence/115200/README.md) produced identical verified binary data. Physical testing remains pending.

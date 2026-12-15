@@ -40,7 +40,7 @@ PASS: all 528 payload bytes verified, remaining occupancy 0
 
 Only a failed initial STATUS transaction is retried, up to three attempts total. Each failed attempt prints `Initial STATUS attempt N/3: failed` and adds a command/response pair if both windows were clocked. A valid but unexpected occupancy fails immediately. The destructive READ and final STATUS run at most once.
 
-The older four-slave trace shows first replies `0C 00 00`, `6C 00 00`, `8C 00 00` and `EC 00 00` (invalid ACK), followed by successful retries. The single-slave failure message alone cannot identify its cause. To investigate, compare the first MOSI `20` and next MISO `20 02 10` on SCLK rising edges under CS0 with any retries. Save the trace and serial log. The updated image still needs Wokwi testing.
+The older four-slave trace shows first replies `0C 00 00`, `6C 00 00`, `8C 00 00` and `EC 00 00` (invalid ACK), followed by successful retries. The single-slave failure message alone cannot identify its cause. To investigate, compare the first MOSI `20` and next MISO `20 02 10` on SCLK rising edges under CS0 with any retries. Save the trace and serial log. The [115200 Wokwi run](../Evidence/115200/read.csv) succeeded on the first STATUS attempt. It verified 528 bytes and zero remaining. This run did not exercise the retry path.
 
 ## Rebuild from the repository root
 

@@ -49,7 +49,7 @@ PASS: 64 STATUS polls, 12 complete READs, 2222 payload bytes, 16 empty channels
 
 Arduino-ESP32 3.3.12 compiled the classic ESP32 application. In the desktop harness, the actual firmware driver, FSM, scheduler and four copies of the unchanged C chip model produced the expected accounting. The mock checked physical CS against the command address and asserted that only the selected model drove MISO on each transfer. Each model released MISO after all 38 of its clean-run windows. Two injected startup STATUS failures recovered on the third attempt. Three injected failures stopped in the polling phase with no READs issued. The three-attempt limit matches production, per channel.
 
-115200 baud browser execution and analyzer inspection are still pending.
+The [115200 browser trace](../Evidence/115200/four.csv) shows 64 successful polls, three rejected attempts, 12 complete READs and 16 final empty channels.
 
 ## Rebuild from the repository root
 
