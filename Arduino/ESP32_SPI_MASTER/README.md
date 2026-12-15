@@ -83,4 +83,4 @@ The firmware allocates a 65,538-byte FIFO and 65,535-byte capture scratch in int
 
 Startup reports free, largest contiguous, and minimum free internal heap before and after capture setup. An allocation or worker creation failure leaves capture unarmed and reports the failing step. Reset after correcting the issue. The firmware adds one FreeRTOS tick between capture cycles and waits up to 9,600 ms for FIFO space at the default baud. If you lower the baud substantially, revisit this wait. Runtime memory and transport margins need physical verification.
 
-Run `bash OBC_PC_TEST/run_esp32_regressions.sh` from the repository root. The suite verifies the baseline and migrated FSM and scheduler, complete payloads and residual flushing, ring wraparound, UART write offsets, error retention, and receiver fragmentation and truncation handling.
+Run `bash OBC_PC_TEST/run_esp32_regressions.sh` from the repository root. The suite verifies the ESP32 FSM and scheduler, complete payloads and residual flushing, ring wraparound, UART write offsets, error retention, and receiver fragmentation and truncation handling.

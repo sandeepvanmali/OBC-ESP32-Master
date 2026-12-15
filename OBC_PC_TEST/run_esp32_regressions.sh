@@ -5,7 +5,6 @@ cd "$(dirname "$0")/.."
 mkdir -p .build/desktop .build/tmp
 export TMPDIR="$PWD/.build/tmp"
 compiler=${CXX:-c++}
-legacy=Arduino/GIGA_SPI_MASTER_TEST
 mirror=Arduino/ESP32_SPI_MASTER/src
 
 build() {
@@ -30,20 +29,8 @@ run() {
 core_modules=(master_buffer protocol scheduler master_fsm)
 host_modules=(host_manager host_protocol)
 
-build "$legacy" giga-pc_main pc_main "${core_modules[@]}" simulation
-run giga-pc_main
 build "$mirror" esp32-pc_main pc_main "${core_modules[@]}" simulation
 run esp32-pc_main
-
-for target in timing_test mixed_timing_test ethernet_stress_test ethernet_outage_test; do
-    build "$legacy" "$target" "$target" "${core_modules[@]}" "${host_modules[@]}"
-    run "$target" 50
-done
-
-for target in write_test reliability_test recovery_test; do
-    build "$legacy" "$target" "$target" master_buffer protocol write_transaction reliable_transaction
-    run "$target"
-done
 
 build "$mirror" esp32_transport_test esp32_transport_test \
     master_buffer protocol simulation spi_transaction "${host_modules[@]}"

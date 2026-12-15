@@ -1,6 +1,20 @@
-# OBC ESP32 Master Mirror
+# ESP32 Master • No CRC • 115200 baud
 
-This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. Branch **`test/uart-115200`** tests a slower UART with the firmware based on `d57b066`. The original 921600 baud version remains on `main`. It uses the existing compact FPGA SPI protocol and master FSM, including the 128-byte flush threshold and three consecutive equal observations for residual flushing. Binary capture uses UART0 at 115200 baud, 8N1.
+**Physical board test** — Extract the ZIP and open [ESP32_SPI_MASTER.ino](Arduino/ESP32_SPI_MASTER/ESP32_SPI_MASTER.ino) with the entire `src` folder beside it. Use Arduino-ESP32 3.3.12 and the correct classic ESP32 board and port. See [wiring and upload steps](Arduino/ESP32_SPI_MASTER/README.md).
+
+In [board_config.h](Arduino/ESP32_SPI_MASTER/src/board_config.h), select `OperatingMode::Simulation` for an ESP32 alone, `Diagnostic` (default) for a responding FPGA at address 0 channel 2, or `Capture` for all four slaves. Recompile after changing modes. Monitor at 115200 baud, 8N1.
+
+## Slave framing without CRC16
+
+The [virtual FPGA slave](Wokwi/UART_Capture_Test/fpgaslave.chip.c) and ESP32 use separate command and response CS windows at 1 MHz, mode 0, MSB first with a 50 µs wait. The [recorded transaction](Wokwi/Evidence/115200/read.csv) for address 0, channel 2 uses these bytes.
+
+| Command | MOSI | MISO response |
+|---|---|---|
+| STATUS | `20` | `20 02 10` |
+| READ | `24 02 10` | `20 02 10` followed by exactly 528 payload bytes |
+| STATUS | `20` | `20 00 00` |
+
+SPI READ and binary UART records contain a packed response byte, a two-byte big-endian length and the payload. There is no CRC trailer. ACK, address and length checks remain enabled. Confirm physical FPGA firmware matches this format before testing. The ESP32 sources and binaries match the tested 115200 build. This distribution excludes the GIGA reference and its CRC reliability tests, which remain on the original branches.
 
 ## Run the 115200 demonstrations
 
@@ -87,7 +101,3 @@ python3 -m venv .build/receiver-venv
 On Windows, use the environment’s `Scripts/python.exe` and the actual `COM` port. Keep Serial Monitor closed during capture so the receiver can own the port. The receiver sends `OBC START 1` plus LF and waits for the capture marker, then saves 16 channel files and a CSV. Begin injecting known FPGA data after opening the receiver. After stopping the source, let all expected bytes drain before ending the session. Reset before starting a new session if the bridge did not reset the ESP32.
 
 For bench acceptance, confirm that only the addressed CS is low, that each request and response has a separate CS window, and that CS remains asserted through each READ header and complete payload. Test a 128-byte channel for immediate flushing and a stable 127-byte residual for flushing on the third observation. Compare output files byte-for-byte against the source. Record runtime heap and sustained throughput on the actual hardware before increasing SPI speed. [Detailed hardware handover](Arduino/ESP32_SPI_MASTER/README.md)
-
-## Branch selection
-
-Use `git switch test/uart-115200` for these images and the matching decoder. Use `git switch main` for the original 921600 baud version.
