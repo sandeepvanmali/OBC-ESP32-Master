@@ -23,7 +23,17 @@ uint8_t expectedByte(uint32_t position)
 void runReadTest()
 {
     uint32_t occupancy = 0;
-    if (!spiReadStatus(SLAVE, CHANNEL, RESPONSE_WAIT_US, occupancy))
+    constexpr unsigned STATUS_ATTEMPTS = 3;
+    bool ready = false;
+    for (unsigned attempt = 1; attempt <= STATUS_ATTEMPTS; ++attempt)
+    {
+        ready = spiReadStatus(SLAVE, CHANNEL, RESPONSE_WAIT_US, occupancy);
+        Serial.printf("Initial STATUS attempt %u/%u: %s\n", attempt, STATUS_ATTEMPTS,
+                      ready ? "OK" : "failed");
+        if (ready)
+            break;
+    }
+    if (!ready)
     {
         Serial.println("FAIL: initial STATUS transaction failed");
         return;

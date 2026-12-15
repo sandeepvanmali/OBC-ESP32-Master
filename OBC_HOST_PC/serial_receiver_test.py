@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from serial_receiver import BOUNDARY, START, capture, receive_frame, start_session
+from serial_receiver import DEFAULT_BAUD, BOUNDARY, START, capture, receive_frame, start_session
 
 
 class FragmentedPort:
@@ -34,14 +34,14 @@ class ReceiverTest(unittest.TestCase):
         port = FragmentedPort(b"boot output" + BOUNDARY + b"\xe3\xff\xff" + payload)
         start_session(port, 0, 0.5)
         self.assertEqual(port.writes, [START])
-        frame = receive_frame(port, 921600, 0.5, 0.5)
+        frame = receive_frame(port, DEFAULT_BAUD, 0.5, 0.5)
         self.assertEqual(frame, (3, 2, 0, 3, 0xE3, payload))
 
     def test_truncated_header_and_payload(self):
         with self.assertRaisesRegex(TimeoutError, "Partial record header"):
-            receive_frame(FragmentedPort(b"\x00\x00"), 921600, 0.01, 0.1)
+            receive_frame(FragmentedPort(b"\x00\x00"), DEFAULT_BAUD, 0.01, 0.1)
         with self.assertRaisesRegex(TimeoutError, "Partial payload"):
-            receive_frame(FragmentedPort(b"\x00\x00\x03hi"), 921600, 0.01, 0.1)
+            receive_frame(FragmentedPort(b"\x00\x00\x03hi"), DEFAULT_BAUD, 0.01, 0.1)
 
     def test_complete_records_preserved_and_logged(self):
         port = FragmentedPort(b"\x03\x00\x03abc\x50\x00\x02\x00\xff\x00")
@@ -51,7 +51,7 @@ class ReceiverTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=build_dir) as path:
             folder = Path(path)
             with self.assertRaisesRegex(TimeoutError, "Partial record header"):
-                capture(port, folder, 921600, 0.01, 0.1)
+                capture(port, folder, DEFAULT_BAUD, 0.01, 0.1)
             self.assertEqual(len(list(folder.glob("*.bin"))), 16)
             self.assertEqual((folder / "S1_CH1.bin").read_bytes(), b"abc")
             self.assertEqual((folder / "S2_CH2.bin").read_bytes(), b"\x00\xff")

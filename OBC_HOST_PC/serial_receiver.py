@@ -17,6 +17,7 @@ from host_receiver import (
     NUM_SLAVES,
 )
 
+DEFAULT_BAUD = 115200
 START = b"OBC START 1\n"
 BOUNDARY = b"\nOBC CAPTURE 1\n"
 STOP = b"\x03"
@@ -132,7 +133,7 @@ def capture(port, folder, baud, record_timeout, idle_timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True, help="Serial device, e.g. /dev/cu.usbserial-*")
-    parser.add_argument("--baud", type=int, default=921600, help="Must match board_config.h")
+    parser.add_argument("--baud", type=int, default=DEFAULT_BAUD, help="Must match board_config.h")
     parser.add_argument("--output", type=Path, default=Path("captures"))
     parser.add_argument("--startup-delay", type=float, default=2.0, help="Seconds after opening the port")
     parser.add_argument("--start-timeout", type=float, default=5.0, help="Seconds to wait for the marker")

@@ -1,6 +1,6 @@
 # Standalone classic ESP32 simulation
 
-The firmware was built from commit `d57b066` for `esp32:esp32:esp32` with Arduino-ESP32 3.3.12. An isolated build copy selects `OperatingMode::Simulation`. The hardware configuration in the repository continues to select `Diagnostic`.
+The firmware was built from this 115200 baud test branch for `esp32:esp32:esp32` with Arduino-ESP32 3.3.12. An isolated build copy selects `OperatingMode::Simulation`. The hardware configuration in the repository continues to select `Diagnostic`.
 
 ## Run in Wokwi online
 

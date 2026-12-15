@@ -7,13 +7,12 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "OBC_HOST_PC"))
-from serial_receiver import START, BOUNDARY
+from serial_receiver import START, BOUNDARY, DEFAULT_BAUD
 
-BAUD = 921600
 UNITS = {"s": 1, "ms": 1000, "us": 10**6, "ns": 10**9, "ps": 10**12, "fs": 10**15}
 
 
-def read_vcd(path, names):
+def read_vcd(path, names, baud=DEFAULT_BAUD):
     header, marker, events = path.read_text(encoding="ascii").partition("$enddefinitions")
     timescale = re.search(r"\$timescale\s+(\d+)\s*(s|ms|us|ns|ps|fs)\s+\$end", header)
     if not marker or not timescale or int(timescale[1]) == 0:
@@ -38,9 +37,9 @@ def read_vcd(path, names):
             signals[ids[token[1:]]][time] = token[0]
     if any(not signal for signal in signals.values()):
         raise ValueError("UART signals have no samples")
-    bit_ticks = Fraction(UNITS[timescale[2]], int(timescale[1]) * BAUD)
+    bit_ticks = Fraction(UNITS[timescale[2]], int(timescale[1]) * baud)
     if bit_ticks < 4:
-        raise ValueError("VCD timescale is too coarse for 921600 baud")
+        raise ValueError(f"VCD timescale is too coarse for {baud} baud")
     return signals, bit_ticks
 
 
@@ -64,8 +63,8 @@ def decode_8n1(edges, bit_ticks, after=0):
         end = start + Fraction(39, 4) * bit_ticks
 
 
-def extract(path, tx_name, rx_name):
-    signals, bit_ticks = read_vcd(path, (tx_name, rx_name))
+def extract(path, tx_name, rx_name, baud=DEFAULT_BAUD):
+    signals, bit_ticks = read_vcd(path, (tx_name, rx_name), baud)
     rx_frames = list(decode_8n1(signals[rx_name], bit_ticks))
     rx = bytes(byte for _, byte in rx_frames)
     start = rx.find(START)
@@ -87,9 +86,12 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("--tx", default="UART_TX0")
     parser.add_argument("--rx", default="UART_RX0")
+    parser.add_argument("--baud", type=int, default=DEFAULT_BAUD, help="UART baud (921600 for archived main traces)")
     args = parser.parse_args()
+    if args.baud <= 0:
+        parser.error("Baud must be positive")
     try:
-        binary = extract(args.vcd, args.tx, args.rx)
+        binary = extract(args.vcd, args.tx, args.rx, args.baud)
         if not binary:
             raise ValueError("No binary bytes followed the capture marker")
         args.binary.write_bytes(binary)

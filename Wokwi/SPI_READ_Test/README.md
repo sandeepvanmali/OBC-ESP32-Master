@@ -28,6 +28,7 @@ The READ frame is a three-byte header followed by 528 payload bytes. Every paylo
 
 ```text
 SPI READ test: FPGA 0, channel 2
+Initial STATUS attempt 1/3: OK
 STATUS before READ: 528 bytes
 READ: 528 bytes received
 Payload mismatches: 0
@@ -35,23 +36,22 @@ STATUS after READ: 0 bytes
 PASS: all 528 payload bytes verified, remaining occupancy 0
 ```
 
-## Local verification
+## Startup diagnosis
 
-Arduino-ESP32 compilation and ESP32 application image validation were performed locally. A desktop harness linked the diagnostic sketch, production SPI bus and transaction code, and unchanged C chip model. With mock ESP32 GPIO/SPI and Wokwi callbacks, it confirmed all six CS windows, zero-valued dummy MOSI, a full 531-byte READ response, every payload byte, and zero remaining occupancy. An injected payload corruption caused the expected FAIL and identified the first mismatched byte. The Stage 3 binary has not been run in Wokwi.
+Only a failed initial STATUS transaction is retried, up to three attempts total. Each failed attempt prints `Initial STATUS attempt N/3: failed` and adds a command/response pair if both windows were clocked. A valid but unexpected occupancy fails immediately. The destructive READ and final STATUS run at most once.
+
+The older four-slave trace shows first replies `0C 00 00`, `6C 00 00`, `8C 00 00` and `EC 00 00` (invalid ACK), followed by successful retries. The single-slave failure message alone cannot identify its cause. To investigate, compare the first MOSI `20` and next MISO `20 02 10` on SCLK rising edges under CS0 with any retries. Save the trace and serial log. The updated image still needs Wokwi testing.
 
 ## Rebuild from the repository root
 
-Use an Arduino CLI installation with the ESP32 3.3.12 core. The temporary sketch below references the accepted code by commit so the production sketch stays untouched. Upload the application output `SPI_READ_Test.ino.bin`.
+Use an Arduino CLI installation with the ESP32 3.3.12 core. The temporary sketch below uses the current branch sources so the production sketch stays untouched. Upload the application output `SPI_READ_Test.ino.bin`.
 
 ```sh
 stage="$PWD/.build/spi-read-rebuild"
 sketch="$stage/SPI_READ_Test"
 mkdir -p "$sketch/src"
 cp Wokwi/SPI_READ_Test/SPI_READ_Test.ino "$sketch/"
-for file in board_config.h capture_log.h config.h protocol.cpp protocol.h \
-  spi_bus.cpp spi_bus.h spi_transaction.cpp spi_transaction.h; do
-  git show "d57b066:Arduino/ESP32_SPI_MASTER/src/$file" > "$sketch/src/$file"
-done
+cp -R Arduino/ESP32_SPI_MASTER/src/. "$sketch/src/"
 printf '#include "capture_log.h"\nCaptureLog OBC_LOG;\n' > "$sketch/src/read_test_log.cpp"
 arduino-cli compile --fqbn esp32:esp32:esp32 --build-path "$stage/build" "$sketch"
 ```

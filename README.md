@@ -1,8 +1,32 @@
 # OBC ESP32 Master Mirror
 
-This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. The accepted production firmware is at **`d57b066`** and is unchanged in this handover. It uses the existing compact FPGA SPI protocol and master FSM, including the 128-byte flush threshold and three consecutive equal observations for residual flushing. Binary capture uses UART0 at 921600 baud, 8N1.
+This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. Branch **`test/uart-115200`** tests a slower UART with the firmware based on `d57b066`. The original 921600 baud version remains on `main`. It uses the existing compact FPGA SPI protocol and master FSM, including the 128-byte flush threshold and three consecutive equal observations for residual flushing. Binary capture uses UART0 at 115200 baud, 8N1.
 
-## Verified Wokwi results
+## Run the 115200 demonstrations
+
+**New browser and physical results are pending.** Use this branch’s images. Open the [classic ESP32 template](https://wokwi.com/projects/305457271083631168). For each row, paste the adjacent `diagram.json`. For 2–5 add a C custom chip named `fpgaslave` once and replace its two tabs with the adjacent `fpgaslave.chip.c` and `fpgaslave.chip.json`. Stop between runs. Focus the ESP32 editor, press **F1 → Upload Firmware and Start Simulation…** and select the file below. Keep the supplied offsets. Use 115200 baud, 8N1.
+
+| Demo | File from repository root | Action and expected result |
+|---|---|---|
+| 1 · Standalone | `Wokwi/firmware-merged.bin` | Starts automatically. Watch cycle and transfer counters. |
+| 2 · STATUS | `Wokwi/SPI_Diagnostic/firmware-diagnostic-app.bin` | Starts automatically. Check repeated 528-byte reports for FPGA 0, channel 2. |
+| 3 · READ | `Wokwi/SPI_READ_Test/firmware-spi-read-app.bin` | Start fresh. Check up to three initial STATUS attempts, one 528-byte READ, zero mismatches and zero remaining. Stop to save `obc-spi-status.vcd` if it fails. |
+| 4 · Arbitration | `Wokwi/Four_Slave_Test/firmware-four-slave-app.bin` | Starts automatically. Expect 64 polls, 12 READs, 2,222 bytes and all channels empty. |
+| 5 · Capture | `Wokwi/UART_Capture_Test/firmware-uart-capture-app.bin` | Wait for the prompt, type `OBC START 1` and press Enter once (LF). After `OBC CAPTURE 1`, allow at least one simulated second, then stop and save the UART VCD. |
+
+Run these commands from the checkout for demo 5. Select the **new** download if the browser adds a suffix. Expect 12 records, 2,258 binary bytes, 16 channel files and zero mismatches.
+
+```sh
+pkg=Wokwi/UART_Capture_Test
+mkdir -p .build
+run=$(mktemp -d .build/uart115200.XXXXXX)
+python3 "$pkg/decode_uart_vcd.py" "$HOME/Downloads/obc-uart-capture.vcd" "$run/capture.bin" &&
+python3 "$pkg/verify_capture.py" "$run/capture.bin" "$run/receiver"
+```
+
+UART0 at 115200 8N1 carries at most 11,520 wire bytes/s including headers. A full 65,538-byte FIFO takes about 5.69 seconds at line rate. The space wait scales from 1.2 to 9.6 seconds to preserve the original margin. A slower worker can still time out. Sustained 16,000 B/s exceeds the UART ceiling.
+
+## Historical Wokwi results on main (921600 baud)
 
 | Package | Browser result |
 |---|---|
@@ -18,7 +42,7 @@ The [evidence folder](Wokwi/Evidence/README.md) contains the successful browser 
 
 The Stage 6 run reported 8,000 bytes generated, zero bytes read, and 8,000 bytes remaining. The latest model diagnostics reported zero STATUS requests before and after the trigger, zero READ requests and zero completed CS windows for FPGA addresses 2 and 3. Those counters describe what the model observed. They do not establish whether the ESP32 pins asserted CS in that run.
 
-The local Stage 5 and Stage 6 diagrams use the same four chip instances, address attributes and SPI nets, including GPIO27 to FPGA 2 CS and GPIO32 to FPGA 3 CS. Stage 6 adds the shared START trigger and timer/counter setup to the chip; SPI mode, pin initialization and CS watch registration use the same pin names and API. The Capture firmware images are byte-for-byte identical. The saved Stage 6 UART traces do not establish both the capture handshake and later traffic trigger in one recording, and they lack CS2/CS3 traces that could distinguish missing pin transitions from missed callbacks or a browser project mismatch. The cause is unresolved and no firmware or scheduler change was made.
+The original Stage 5 and Stage 6 diagrams use the same four chip instances, address attributes and SPI nets, including GPIO27 to FPGA 2 CS and GPIO32 to FPGA 3 CS. Stage 6 adds the shared START trigger and timer/counter setup to the chip; SPI mode, pin initialization and CS watch registration use the same pin names and API. Those original Capture firmware images were byte-for-byte identical. The saved Stage 6 UART traces do not establish both the capture handshake and later traffic trigger in one recording, and they lack CS2/CS3 traces that could distinguish missing pin transitions from missed callbacks or a browser project mismatch. The cause is unresolved and no firmware or scheduler change was made.
 
 The SPI browser verification used **1 MHz, mode 0, MSB first**, with the configured **50 µs response delay**. **20 MHz SPI and 90% effective utilization are original design targets.** Neither was measured on ESP32 hardware. The Wokwi results do not establish physical timing, sustained throughput, or memory margins.
 
@@ -43,7 +67,7 @@ Wire with power off. Power each board through its supported supply, verify 3.3 V
 
 1. Install Arduino IDE and select **esp32 by Espressif Systems, version 3.3.12** in Boards Manager. If needed, add `https://espressif.github.io/arduino-esp32/package_esp32_index.json` to **Additional Boards Manager URLs** in Settings. The firmware uses the Arduino-ESP32 core and no extra Arduino libraries.
 2. Open `Arduino/ESP32_SPI_MASTER/ESP32_SPI_MASTER.ino`. In **Tools → Board**, select the actual classic ESP32 board, or the generic **ESP32 Dev Module** if its settings match the board. Select the USB bridge under **Tools → Port**.
-3. For the first bench run, keep `OperatingMode::Diagnostic` in `src/board_config.h` and connect only the selected FPGA. The default is address 0, channel 2. Click **Verify**, then **Upload** when authorized. Use the board’s BOOT/EN procedure if auto-reset fails. Check occupancy in Serial Monitor at **921600 baud**.
+3. For the first bench run, keep `OperatingMode::Diagnostic` in `src/board_config.h` and connect only the selected FPGA. The default is address 0, channel 2. Click **Verify**, then **Upload** when authorized. Use the board’s BOOT/EN procedure if auto-reset fails. Check occupancy in Serial Monitor at **115200 baud**.
 4. For four-slave capture, close Serial Monitor, wire all four FPGA links, select `OperatingMode::Capture` in a local build copy, and verify and upload that build. Keep SPI at 1 MHz and the response wait at 50 µs for bring-up. The committed configuration remains in Diagnostic mode.
 
 ## Python receiver and hardware acceptance
@@ -54,7 +78,7 @@ The live receiver requires Python 3 and **pyserial 3.5**. From the repository ro
 python3 -m venv .build/receiver-venv
 .build/receiver-venv/bin/python -m pip install pyserial==3.5
 .build/receiver-venv/bin/python OBC_HOST_PC/serial_receiver.py \
-  --port /dev/cu.YOUR_BRIDGE --baud 921600 --idle-timeout 20 \
+  --port /dev/cu.YOUR_BRIDGE --baud 115200 --idle-timeout 20 \
   --output OBC_HOST_PC/captures
 ```
 

@@ -45,11 +45,11 @@ PASS: 64 STATUS polls, 12 complete READs, 2222 payload bytes, 16 empty channels
 - The STATUS request bytes by physical CS are `00 10 20 30`, `40 50 60 70`, `80 90 A0 B0`, and `C0 D0 E0 F0`. For example, FPGA 1 channel 2 starts with STATUS MOSI `60`, response MISO `60 01 01`, and READ MOSI `64 01 01`. Its READ response starts `60 01 01 5F 5E 5D 5C …`. A cycle 3 residual example is FPGA 0 channel 1 with READ MOSI `14 00 3F`.
 - Each virtual chip stops its SPI device and puts MISO in input mode on CS release. A shared-line VCD records logic levels and exclusive CS timing. It cannot directly measure each individual pin’s high-impedance state. Verify that returned headers and payloads are correct for all four CS lines, and use the desktop ownership checks as separate evidence that the model releases each output.
 
-## Locally verified
+## Earlier desktop checks on main
 
 Arduino-ESP32 3.3.12 compiled the classic ESP32 application. In the desktop harness, the actual firmware driver, FSM, scheduler and four copies of the unchanged C chip model produced the expected accounting. The mock checked physical CS against the command address and asserted that only the selected model drove MISO on each transfer. Each model released MISO after all 38 of its clean-run windows. Two injected startup STATUS failures recovered on the third attempt. Three injected failures stopped in the polling phase with no READs issued. The three-attempt limit matches production, per channel.
 
-Stage 4 browser execution and analyzer inspection are still pending.
+115200 baud browser execution and analyzer inspection are still pending.
 
 ## Rebuild from the repository root
 
@@ -60,7 +60,7 @@ stage="$PWD/.build/four-slave-rebuild"
 sketch="$stage/Four_Slave_Test"
 mkdir -p "$sketch"
 cp Wokwi/Four_Slave_Test/Four_Slave_Test.ino "$sketch/"
-git archive d57b066:Arduino/ESP32_SPI_MASTER | tar -xf - -C "$sketch" src
+cp -R Arduino/ESP32_SPI_MASTER/src "$sketch/"
 sed 's/OPERATING_MODE = OperatingMode::Diagnostic/OPERATING_MODE = OperatingMode::Capture/' \
   "$sketch/src/board_config.h" > "$sketch/src/board_config.tmp"
 mv "$sketch/src/board_config.tmp" "$sketch/src/board_config.h"

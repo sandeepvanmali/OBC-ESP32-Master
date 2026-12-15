@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "OBC_HOST_PC"))
-from serial_receiver import capture
+from serial_receiver import DEFAULT_BAUD, capture
 
 FIXTURE = ((0, 63, 128, 528), (128, 0, 257, 127), (255, 128, 0, 1), (95, 384, 128, 0))
 NORMAL = [(s, c, n) for s, row in enumerate(FIXTURE) for c, n in enumerate(row) if n >= 128]
@@ -23,7 +23,7 @@ def verify(binary, folder):
     if len(binary) != 2258:
         raise ValueError(f"Expected 2258 binary bytes; received {len(binary)}")
     folder.mkdir(parents=True, exist_ok=False)
-    capture(BytesIO(binary), folder, baud=921600, record_timeout=0.05, idle_timeout=0.01)
+    capture(BytesIO(binary), folder, baud=DEFAULT_BAUD, record_timeout=0.05, idle_timeout=0.01)
     with (folder / "transfer_log.csv").open(newline="") as log:
         records = list(csv.DictReader(log))
     if len(records) != len(EXPECTED):

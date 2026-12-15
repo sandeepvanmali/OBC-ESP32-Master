@@ -1,6 +1,6 @@
 # Classic ESP32 OBC mirror handover
 
-Use a classic ESP32 development board with an onboard USB-to-UART bridge, such as an ESP32-DevKitC V4 with a WROOM module. The firmware builds with Arduino-ESP32 3.3.12 and uses UART0 at 921600 baud, 8N1. It requires no PSRAM. The repository ships in `Diagnostic` mode for the one-FPGA check. Switch to `Capture` for the normal four-slave scheduler.
+Use a classic ESP32 development board with an onboard USB-to-UART bridge, such as an ESP32-DevKitC V4 with a WROOM module. The firmware builds with Arduino-ESP32 3.3.12 and uses UART0 at 115200 baud, 8N1. It requires no PSRAM. The repository ships in `Diagnostic` mode for the one-FPGA check. Switch to `Capture` for the normal four-slave scheduler.
 
 ## 1. Verify the board and wire it
 
@@ -53,7 +53,7 @@ arduino-cli upload --fqbn "$FQBN" --port "$PORT" \
 2. Open the monitor and use the bench source to vary the amount of data queued on that FPGA channel.
 
    ```sh
-   arduino-cli monitor --port "$PORT" --config baudrate=921600
+   arduino-cli monitor --port "$PORT" --config baudrate=115200
    ```
 
 3. Verify that the displayed occupancy matches the data queued on the FPGA. On a logic analyzer, expect only the selected CS to assert, SPI mode 0, MSB first, and a one-byte STATUS request followed by a separate CS assertion for the three-byte response after the response wait. This diagnostic polls STATUS once per second. It does not consume the FPGA payload. A repeated `STATUS failed` calls for checking FPGA address, channel, ground, pin order and MISO before proceeding.
@@ -68,10 +68,10 @@ arduino-cli upload --fqbn "$FQBN" --port "$PORT" \
    python3 -m venv .build/receiver-venv
    .build/receiver-venv/bin/python -m pip install --no-cache-dir pyserial==3.5
    .build/receiver-venv/bin/python OBC_HOST_PC/serial_receiver.py \
-     --port "$PORT" --baud 921600 --idle-timeout 20 --output OBC_HOST_PC/captures
+     --port "$PORT" --baud 115200 --idle-timeout 20 --output OBC_HOST_PC/captures
    ```
 
-3. Inject known, distinct payload bytes on the four FPGA addresses. Keep the initial aggregate data rate well below the UART line ceiling of 92,160 wire bytes/s. On a cleared channel, send 128 bytes and verify a READ on the first qualifying poll. On another cleared channel, send 127 bytes and leave its occupancy unchanged. Verify on the trace that the master reads it on the third consecutive equal valid poll. Check that READ has separate request and response CS assertions, with CS held throughout the response header and complete payload and zero MOSI bytes during readback.
+3. Inject known, distinct payload bytes on the four FPGA addresses. Keep the initial aggregate data rate well below the UART line ceiling of 11,520 wire bytes/s. On a cleared channel, send 128 bytes and verify a READ on the first qualifying poll. On another cleared channel, send 127 bytes and leave its occupancy unchanged. Verify on the trace that the master reads it on the third consecutive equal valid poll. Check that READ has separate request and response CS assertions, with CS held throughout the response header and complete payload and zero MOSI bytes during readback.
 4. Stop generating data and allow the remaining records to drain. Let the receiver’s idle timeout finish the session or use Ctrl+C after the expected records arrive. Compare the generated files with the known source payloads byte for byte. The receiver writes sixteen `S1_CH1.bin` through `S4_CH4.bin` files and `transfer_log.csv`. File names and CSV addresses are one-based. Check the CSV for expected packed headers, per-channel offsets and lengths.
 5. Reset the ESP32 before a new session after disconnect, a partial record, or a stopped capture. If the start marker times out, verify Capture mode, bridge baud, and startup logs, then reset and retry. A capture already armed before a reset or disconnect cannot resume from an arbitrary offset. Qualify higher SPI clocks separately after the 1 MHz demonstration passes. The 20 MHz target requires measurement.
 
@@ -81,6 +81,6 @@ The receiver clears startup output, sends the start command and waits for the se
 
 The firmware allocates a 65,538-byte FIFO and 65,535-byte capture scratch in internal byte-addressable RAM. Both must succeed before capture can arm. The UART worker requests a 4,096-byte stack, and the tested Arduino core configures an 8,192-byte loop task stack. SPI staging uses 128 static bytes, and the UART worker stages 256 static bytes. Before issuing a READ, the producer checks that the FIFO can hold its entire payload and three-byte header. The worker holds each record in the FIFO through partial or zero-byte writes until the local UART has accepted the whole record. A queue-space timeout or transport error stops capture.
 
-Startup reports free, largest contiguous, and minimum free internal heap before and after capture setup. An allocation or worker creation failure leaves capture unarmed and reports the failing step. Reset after correcting the issue. The firmware adds one FreeRTOS tick between capture cycles and waits up to 1,200 ms for FIFO space at the default baud. If you lower the baud substantially, revisit this wait. Runtime memory and transport margins need physical verification.
+Startup reports free, largest contiguous, and minimum free internal heap before and after capture setup. An allocation or worker creation failure leaves capture unarmed and reports the failing step. Reset after correcting the issue. The firmware adds one FreeRTOS tick between capture cycles and waits up to 9,600 ms for FIFO space at the default baud. If you lower the baud substantially, revisit this wait. Runtime memory and transport margins need physical verification.
 
 Run `bash OBC_PC_TEST/run_esp32_regressions.sh` from the repository root. The suite verifies the baseline and migrated FSM and scheduler, complete payloads and residual flushing, ring wraparound, UART write offsets, error retention, and receiver fragmentation and truncation handling.

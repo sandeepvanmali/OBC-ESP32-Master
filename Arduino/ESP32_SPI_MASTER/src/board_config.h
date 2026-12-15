@@ -25,7 +25,7 @@ constexpr uint8_t DIAGNOSTIC_CHANNEL = 2;
 
 constexpr uint32_t SPI_CLOCK_HZ = 1000000;
 constexpr uint32_t RESPONSE_WAIT_US = 50;
-constexpr uint32_t UART_BAUD = 921600;
+constexpr uint32_t UART_BAUD = 115200;
 constexpr uint32_t HOST_STACK_BYTES = 4096;
-// At 921600 baud one maximum record occupies the line for about 711 ms.
-constexpr uint32_t SPACE_WAIT_MS = 1200;
+// At 115200 baud one maximum record occupies the line for about 5.69 s (8N1).
+constexpr uint32_t SPACE_WAIT_MS = 9600;
