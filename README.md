@@ -2,51 +2,9 @@
 
 This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. Branch **`test/uart-115200`** tests a slower UART with the firmware based on `d57b066`. The original 921600 baud version remains on `main`. It uses the existing compact FPGA SPI protocol and master FSM, including the 128-byte flush threshold and three consecutive equal observations for residual flushing. Binary capture uses UART0 at 115200 baud, 8N1.
 
-## Run the 115200 demonstrations
-
-**All five demonstrations ran in Wokwi on 15 December 2026.** Two independent UART recordings yielded identical streams with 12 records, 2,222 payload bytes, 36 header bytes and zero mismatches across 16 channel files. [View waveforms, results and replay commands](Wokwi/Evidence/115200/README.md). Physical testing remains pending.
-
-Use this branch’s images. Open the [classic ESP32 template](https://wokwi.com/projects/305457271083631168). For each row, paste the adjacent `diagram.json`. For 2–5 add a C custom chip named `fpgaslave` once and replace its two tabs with the adjacent `fpgaslave.chip.c` and `fpgaslave.chip.json`. Stop between runs. Focus the ESP32 editor, press **F1 → Upload Firmware and Start Simulation…** and select the file below. Keep the supplied offsets. Use 115200 baud, 8N1.
-
-| Demo | File from repository root | Action and expected result |
-|---|---|---|
-| 1 · Standalone | `Wokwi/firmware-merged.bin` | Starts automatically. Watch cycle and transfer counters. |
-| 2 · STATUS | `Wokwi/SPI_Diagnostic/firmware-diagnostic-app.bin` | Starts automatically. Check repeated 528-byte reports for FPGA 0, channel 2. |
-| 3 · READ | `Wokwi/SPI_READ_Test/firmware-spi-read-app.bin` | Start fresh. Check up to three initial STATUS attempts, one 528-byte READ, zero mismatches and zero remaining. Stop to save `obc-spi-status.vcd` if it fails. |
-| 4 · Arbitration | `Wokwi/Four_Slave_Test/firmware-four-slave-app.bin` | Starts automatically. Expect 64 polls, 12 READs, 2,222 bytes and all channels empty. |
-| 5 · Capture | `Wokwi/UART_Capture_Test/firmware-uart-capture-app.bin` | Wait for the prompt, type `OBC START 1` and press Enter once (LF). After `OBC CAPTURE 1`, allow at least one simulated second, then stop and save the UART VCD. |
-
-Run these commands from the checkout for demo 5. Select the **new** download if the browser adds a suffix. Expect 12 records, 2,258 binary bytes, 16 channel files and zero mismatches.
-
-```sh
-pkg=Wokwi/UART_Capture_Test
-mkdir -p .build
-run=$(mktemp -d .build/uart115200.XXXXXX)
-python3 "$pkg/decode_uart_vcd.py" "$HOME/Downloads/obc-uart-capture.vcd" "$run/capture.bin" &&
-python3 "$pkg/verify_capture.py" "$run/capture.bin" "$run/receiver"
-```
-
 UART0 at 115200 8N1 carries at most 11,520 wire bytes/s including headers. A full 65,538-byte FIFO takes about 5.69 seconds at line rate. The space wait scales from 1.2 to 9.6 seconds to preserve the original margin. A slower worker can still time out. Sustained 16,000 B/s exceeds the UART ceiling.
 
-## Historical Wokwi results on main (921600 baud)
-
-| Package | Browser result |
-|---|---|
-| [Standalone ESP32](Wokwi/README.md) | The software simulation ran. The reported cycle had 9 successful transfers, 0 failures and 1,792 received bytes. The reported cumulative collection was 58,055 bytes. |
-| [Single-slave STATUS](Wokwi/SPI_Diagnostic/README.md) | Slave 0, channel 2 reported 528 bytes. |
-| [Single-slave READ](Wokwi/SPI_READ_Test/README.md) | All 528 bytes matched, with zero bytes left on the FPGA. |
-| [Four-slave arbitration](Wokwi/Four_Slave_Test/README.md) | **64 successful STATUS polls, 12 complete READ transactions, 2,222 payload bytes, 16 empty channels.** |
-| [Binary UART capture](Wokwi/UART_Capture_Test/README.md) | **12 records, 2,222 payload bytes, 36 header bytes, 2,258 binary UART bytes, 16 channel files, zero payload mismatches.** |
-
-The [evidence folder](Wokwi/Evidence/README.md) contains the successful browser traces and UART replay verification. **Continuous traffic remains unresolved.** The attempted browser run did not establish an 8,000-byte capture. The unfinished experiment and its failed recordings are excluded from this handover.
-
-### Continuous traffic investigation
-
-The Stage 6 run reported 8,000 bytes generated, zero bytes read, and 8,000 bytes remaining. The latest model diagnostics reported zero STATUS requests before and after the trigger, zero READ requests and zero completed CS windows for FPGA addresses 2 and 3. Those counters describe what the model observed. They do not establish whether the ESP32 pins asserted CS in that run.
-
-The original Stage 5 and Stage 6 diagrams use the same four chip instances, address attributes and SPI nets, including GPIO27 to FPGA 2 CS and GPIO32 to FPGA 3 CS. Stage 6 adds the shared START trigger and timer/counter setup to the chip; SPI mode, pin initialization and CS watch registration use the same pin names and API. Those original Capture firmware images were byte-for-byte identical. The saved Stage 6 UART traces do not establish both the capture handshake and later traffic trigger in one recording, and they lack CS2/CS3 traces that could distinguish missing pin transitions from missed callbacks or a browser project mismatch. The cause is unresolved and no firmware or scheduler change was made.
-
-The SPI browser verification used **1 MHz, mode 0, MSB first**, with the configured **50 µs response delay**. **20 MHz SPI and 90% effective utilization are original design targets.** Neither was measured on ESP32 hardware. The Wokwi results do not establish physical timing, sustained throughput, or memory margins.
+SPI is configured for 1 MHz, mode 0, MSB first with a 50 µs response delay. The original 20 MHz and 90% utilization targets remain unverified on ESP32 hardware.
 
 ## Physical wiring
 
@@ -90,4 +48,4 @@ For bench acceptance, confirm that only the addressed CS is low, that each reque
 
 ## Branch selection
 
-Use `git switch test/uart-115200` for these images and the matching decoder. Use `git switch main` for the original 921600 baud version.
+Use `git switch test/uart-115200` for the 115200 baud firmware and receiver. Use `git switch main` for the original 921600 baud version.

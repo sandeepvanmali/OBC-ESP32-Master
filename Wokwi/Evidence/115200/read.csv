@@ -1,4 +1,0 @@
-time_ns,slave,channel,request_hex,response_header_hex,payload_bytes,accepted
-498687917,0,2,20,200210,0,True
-499390167,0,2,240210,200210,528,True
-505511392,0,2,20,200000,0,True
