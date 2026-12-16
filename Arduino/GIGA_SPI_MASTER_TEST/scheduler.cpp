@@ -338,7 +338,6 @@ void executeScheduledTransfers()
             ch.previousValid = false;
 
             // Stop physical collection on failure.
-            // Reliable recovery will be added later.
             if (cycleFailed && !simulationMode)
             {
                 return;

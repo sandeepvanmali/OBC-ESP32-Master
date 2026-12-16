@@ -1,5 +1,0 @@
-Verified RX command and TX capture marker; extracted 2258 binary bytes.
-Idle timeout at a record boundary.
-Saved 12 complete records and 2,222 payload bytes
-Received 2,258 serial application bytes
-PASS: 12 records, 2222 payload bytes, 36 header bytes, 2258 binary bytes, 16 channel files, zero payload mismatches

@@ -114,10 +114,6 @@ static bool ensureMasterSpace(uint32_t requiredBytes)
     return false;
 }
 
-// ====================================
-// 5. RELIABLE STATUS REQUEST
-// ====================================
-
  // ====================================
  // 5. COMPACT STATUS REQUEST
  // ====================================
@@ -160,14 +156,6 @@ static bool hardwareStatusRequest(uint8_t slaveID,
 
     return false;
 }
-
-// ====================================
-// 6. RELIABLE DATA COLLECTION
-// ====================================
-
-// ====================================
-// 6. COMPACT DATA COLLECTION
-// ====================================
 
 
 // ====================================
