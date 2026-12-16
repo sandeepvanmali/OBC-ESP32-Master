@@ -2,25 +2,7 @@
 
 This is the independent classic ESP32 mirror of the Arduino GIGA OBC master. The accepted production firmware is at **`d57b066`** and is unchanged in this handover. It uses the existing compact FPGA SPI protocol and master FSM, including the 128-byte flush threshold and three consecutive equal observations for residual flushing. Binary capture uses UART0 at 921600 baud, 8N1.
 
-## Verified Wokwi results
-
-| Package | Browser result |
-|---|---|
-| [Standalone ESP32](Wokwi/README.md) | The software simulation ran. The reported cycle had 9 successful transfers, 0 failures and 1,792 received bytes. The reported cumulative collection was 58,055 bytes. |
-| [Single-slave STATUS](Wokwi/SPI_Diagnostic/README.md) | Slave 0, channel 2 reported 528 bytes. |
-| [Single-slave READ](Wokwi/SPI_READ_Test/README.md) | All 528 bytes matched, with zero bytes left on the FPGA. |
-| [Four-slave arbitration](Wokwi/Four_Slave_Test/README.md) | **64 successful STATUS polls, 12 complete READ transactions, 2,222 payload bytes, 16 empty channels.** |
-| [Binary UART capture](Wokwi/UART_Capture_Test/README.md) | **12 records, 2,222 payload bytes, 36 header bytes, 2,258 binary UART bytes, 16 channel files, zero payload mismatches.** |
-
-The [evidence folder](Wokwi/Evidence/README.md) contains the successful browser traces and UART replay verification. **Continuous traffic remains unresolved.** The attempted browser run did not establish an 8,000-byte capture. The unfinished experiment and its failed recordings are excluded from this handover.
-
-### Continuous traffic investigation
-
-The Stage 6 run reported 8,000 bytes generated, zero bytes read, and 8,000 bytes remaining. The latest model diagnostics reported zero STATUS requests before and after the trigger, zero READ requests and zero completed CS windows for FPGA addresses 2 and 3. Those counters describe what the model observed. They do not establish whether the ESP32 pins asserted CS in that run.
-
-The local Stage 5 and Stage 6 diagrams use the same four chip instances, address attributes and SPI nets, including GPIO27 to FPGA 2 CS and GPIO32 to FPGA 3 CS. Stage 6 adds the shared START trigger and timer/counter setup to the chip; SPI mode, pin initialization and CS watch registration use the same pin names and API. The Capture firmware images are byte-for-byte identical. The saved Stage 6 UART traces do not establish both the capture handshake and later traffic trigger in one recording, and they lack CS2/CS3 traces that could distinguish missing pin transitions from missed callbacks or a browser project mismatch. The cause is unresolved and no firmware or scheduler change was made.
-
-The SPI browser verification used **1 MHz, mode 0, MSB first**, with the configured **50 µs response delay**. **20 MHz SPI and 90% effective utilization are original design targets.** Neither was measured on ESP32 hardware. The Wokwi results do not establish physical timing, sustained throughput, or memory margins.
+SPI is configured for 1 MHz, mode 0, MSB first with a 50 µs response delay. The original 20 MHz and 90% utilization targets remain unverified on ESP32 hardware.
 
 ## Physical wiring
 
@@ -61,15 +43,3 @@ python3 -m venv .build/receiver-venv
 On Windows, use the environment’s `Scripts/python.exe` and the actual `COM` port. Keep Serial Monitor closed during capture so the receiver can own the port. The receiver sends `OBC START 1` plus LF and waits for the capture marker, then saves 16 channel files and a CSV. Begin injecting known FPGA data after opening the receiver. After stopping the source, let all expected bytes drain before ending the session. Reset before starting a new session if the bridge did not reset the ESP32.
 
 For bench acceptance, confirm that only the addressed CS is low, that each request and response has a separate CS window, and that CS remains asserted through each READ header and complete payload. Test a 128-byte channel for immediate flushing and a stable 127-byte residual for flushing on the third observation. Compare output files byte-for-byte against the source. Record runtime heap and sustained throughput on the actual hardware before increasing SPI speed. [Detailed hardware handover](Arduino/ESP32_SPI_MASTER/README.md)
-
-## Separate GitHub repository
-
-This repository is prepared for a separate **OBC-ESP32-Master** GitHub repository. Create an empty repository under the intended account, then use its exact URL when authorized to publish:
-
-```sh
-git remote add origin git@github.com:<OWNER>/OBC-ESP32-Master.git
-git remote -v
-git push -u origin main
-```
-
-The package excludes local builds, raw test directories, failed continuous-traffic artifacts, and caches. It includes the intentional Wokwi firmware binaries and the standalone ELF file referenced by `wokwi.toml`.
